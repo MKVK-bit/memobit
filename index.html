@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEMOBIT - Your Voice Memory</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">MEMOBIT<span>.</span></div>
+        <p>Your personal voice memory</p>
+    </header>
+
+    <main>
+        <section class="hero">
+            <p class="tagline">YOUR THOUGHTS, NEVER FORGOTTEN</p>
+            <h1>Speak. Save. Remember.</h1>
+            <p class="description">
+                Just speak your thoughts. MEMOBIT will convert
+                them into text and save them automatically.
+            </p>
+
+            <button id="recordBtn">
+                <span id="micIcon">🎙️</span>
+                <span id="buttonText">Start Speaking</span>
+            </button>
+
+            <p id="status">Ready when you are</p>
+        </section>
+
+        <section class="memory-section">
+            <div class="section-heading">
+                <h2>My Memories</h2>
+                <span id="memoryCount">0 memories</span>
+            </div>
+
+            <div id="liveTranscript"></div>
+
+            <div id="memories">
+                <div class="empty">
+                    <span>💭</span>
+                    <p>Your saved memories will appear here.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        MEMOBIT © 2026 · Remember Everything
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
