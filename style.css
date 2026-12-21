@@ -1,192 +1,148 @@
 
 * {
-    margin: 0;
-    padding: 0;
     box-sizing: border-box;
 }
 
 body {
+    margin: 0;
     font-family: Arial, sans-serif;
-    background: #f8faff;
-    color: #172554;
+    background: #f1f4fa;
+    color: #20243a;
+}
+
+.app {
+    width: 90%;
+    max-width: 600px;
+    margin: 35px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
 }
 
 header {
-    padding: 25px;
     text-align: center;
-    background: white;
-    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 30px;
 }
 
-.logo {
-    font-size: 30px;
-    font-weight: bold;
-    letter-spacing: 5px;
-}
-
-.logo span {
-    color: #2563eb;
+header h1 {
+    color: #5146d8;
+    font-size: 32px;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
 }
 
 header p {
-    color: #64748b;
-    margin-top: 7px;
-    font-size: 14px;
+    color: #777;
 }
 
-main {
-    max-width: 750px;
-    margin: auto;
-    padding: 30px 20px;
-}
-
-.hero {
+.record-section {
     text-align: center;
-    padding: 65px 20px;
-    background: white;
-    border-radius: 22px;
-    box-shadow: 0 8px 30px #00000008;
+    background: #f4f3ff;
+    padding: 25px 15px;
+    border-radius: 15px;
 }
 
-.tagline {
-    color: #2563eb;
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    margin-bottom: 20px;
+.mic-icon {
+    font-size: 48px;
+    margin-bottom: 10px;
 }
 
-.hero h1 {
-    font-size: 36px;
-    margin-bottom: 15px;
-}
-
-.description {
-    color: #64748b;
-    line-height: 1.7;
-    max-width: 430px;
-    margin: auto;
-}
-
-#recordBtn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    margin: 35px auto 15px;
-    padding: 18px 32px;
-    background: #2563eb;
-    color: white;
-    border: none;
-    border-radius: 50px;
-    font-size: 17px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-#recordBtn:hover {
-    background: #1d4ed8;
-    transform: translateY(-2px);
-}
-
-#recordBtn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-#micIcon {
-    font-size: 23px;
+.record-section h2 {
+    margin: 5px;
 }
 
 #status {
-    color: #64748b;
+    color: #666;
     font-size: 14px;
 }
 
-.memory-section {
-    margin-top: 40px;
+#micButton {
+    background: #5146d8;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 15px 30px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 15px 0;
 }
 
-.section-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
+#micButton:hover {
+    background: #3930a8;
 }
 
-.section-heading h2 {
-    font-size: 22px;
+.hint {
+    font-size: 12px;
+    color: #777;
+    line-height: 1.5;
 }
 
-#memoryCount {
-    color: #64748b;
-    font-size: 13px;
+.transcript-section,
+.reminders-section {
+    margin-top: 25px;
 }
 
-.memory-card {
-    background: white;
-    border: 1px solid #e2e8f0;
-    padding: 22px;
-    border-radius: 14px;
-    margin-bottom: 15px;
+.transcript-section {
+    background: #f8f8fb;
+    padding: 15px;
+    border-radius: 12px;
+}
+
+#transcript {
+    color: #555;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
-.memory-card p {
-    line-height: 1.7;
-    font-size: 15px;
+#result {
+    color: #5146d8;
+    font-weight: bold;
 }
 
-.memory-date {
-    color: #94a3b8;
-    font-size: 12px;
-    margin-bottom: 12px;
+.reminder-card {
+    background: #f8f8fb;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 12px;
+    border-left: 4px solid #5146d8;
 }
 
-.delete-btn {
-    margin-top: 15px;
-    padding: 8px 15px;
-    background: #fee2e2;
-    color: #b91c1c;
+.reminder-card p {
+    margin: 6px 0;
+}
+
+.reminder-time {
+    color: #666;
+    font-size: 13px;
+}
+
+.delete-button {
+    background: #e84b4b;
+    color: white;
     border: none;
+    padding: 8px 12px;
     border-radius: 7px;
     cursor: pointer;
+    margin-top: 8px;
 }
 
 .empty {
-    text-align: center;
-    padding: 35px;
-    background: white;
-    border-radius: 14px;
-    color: #94a3b8;
-}
-
-.empty span {
-    font-size: 35px;
-}
-
-.empty p {
-    margin-top: 12px;
+    color: #888;
+    font-size: 14px;
 }
 
 footer {
     text-align: center;
-    padding: 30px 15px;
-    color: #94a3b8;
-    font-size: 13px;
+    color: #999;
+    font-size: 12px;
+    margin-top: 30px;
 }
 
-@media(max-width: 600px) {
-    .hero {
-        padding: 45px 15px;
-    }
-
-    .hero h1 {
-        font-size: 28px;
-    }
-
-    .section-heading h2 {
-        font-size: 19px;
+@media (max-width: 480px) {
+    .app {
+        width: 94%;
+        padding: 16px;
+        margin: 15px auto;
     }
 }
