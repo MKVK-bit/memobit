@@ -1,186 +1,309 @@
 
-const recordBtn = document.getElementById("recordBtn");
-const buttonText = document.getElementById("buttonText");
-const micIcon = document.getElementById("micIcon");
+const micButton = document.getElementById("micButton");
 const statusText = document.getElementById("status");
-const liveTranscript = document.getElementById("liveTranscript");
-const memoriesDiv = document.getElementById("memories");
-const memoryCount = document.getElementById("memoryCount");
+const transcriptText = document.getElementById("transcript");
+const resultText = document.getElementById("result");
+const reminderList = document.getElementById("reminderList");
 
-// Load saved memories
-let memories = JSON.parse(
-    localStorage.getItem("memobitMemories") || "[]"
-);
+const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let recognition;
-let isRecording = false;
-let currentMessage = "";
+let listening = false;
 
-// Browser speech recognition
-const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+let reminders = JSON.parse(
+    localStorage.getItem("memobitReminders") || "[]"
+);
 
-if (SpeechRecognition) {
-
-    recognition = new SpeechRecognition();
-
-    recognition.lang = "en-IN";
-    recognition.continuous = true;
-    recognition.interimResults = true;
-
-    recognition.onstart = function() {
-        isRecording = true;
-        currentMessage = "";
-
-        buttonText.textContent = "Stop Speaking";
-        micIcon.textContent = "🔴";
-
-        statusText.textContent = "Listening... Speak now!";
-        liveTranscript.textContent = "";
-    };
-
-    recognition.onresult = function(event) {
-        let finalText = "";
-        let temporaryText = "";
-
-        for (let i = 0; i < event.results.length; i++) {
-            if (event.results[i].isFinal) {
-                finalText += event.results[i][0].transcript + " ";
-            } else {
-                temporaryText += event.results[i][0].transcript;
-            }
-        }
-
-        currentMessage = finalText.trim();
-
-        liveTranscript.textContent =
-            finalText + temporaryText;
-    };
-
-    recognition.onend = function() {
-        isRecording = false;
-
-        buttonText.textContent = "Start Speaking";
-        micIcon.textContent = "🎙️";
-
-        // Automatically save the completed message
-        if (currentMessage.trim()) {
-
-            const memory = {
-                text: currentMessage.trim(),
-                date: new Date().toLocaleString()
-            };
-
-            memories.unshift(memory);
-
-            localStorage.setItem(
-                "memobitMemories",
-                JSON.stringify(memories)
-            );
-
-            statusText.textContent =
-                "Memory saved automatically! 🎉";
-
-            liveTranscript.textContent =
-                "Your message has been saved.";
-
-            displayMemories();
-
-        } else {
-            statusText.textContent =
-                "No speech detected. Try again.";
-        }
-    };
-
-    recognition.onerror = function(event) {
-        isRecording = false;
-
-        buttonText.textContent = "Start Speaking";
-        micIcon.textContent = "🎙️";
-
-        statusText.textContent =
-            "Recording error: " + event.error;
-    };
-
-    // Main button
-    recordBtn.addEventListener("click", function() {
-
-        if (isRecording) {
-            recognition.stop();
-            statusText.textContent = "Processing your message...";
-        } else {
-            currentMessage = "";
-
-            try {
-                recognition.start();
-            } catch (error) {
-                statusText.textContent =
-                    "Please wait and try again.";
-            }
-        }
-    });
-
-} else {
-    recordBtn.disabled = true;
-
-    statusText.textContent =
-        "Please use a browser that supports speech recognition.";
+function saveReminders() {
+    localStorage.setItem(
+        "memobitReminders",
+        JSON.stringify(reminders)
+    );
 }
 
-// Display saved memories
-function displayMemories() {
+function showReminders() {
+    reminderList.innerHTML = "";
 
-    memoriesDiv.innerHTML = "";
-
-    memoryCount.textContent =
-        memories.length + (
-            memories.length === 1 ? " memory" : " memories"
-        );
-
-    if (memories.length === 0) {
-        memoriesDiv.innerHTML = `
-            <div class="empty">
-                <span>💭</span>
-                <p>Your saved memories will appear here.</p>
-            </div>
-        `;
+    if (reminders.length === 0) {
+        reminderList.innerHTML =
+            '<p class="empty">No reminders saved yet.</p>';
         return;
     }
 
-    memories.forEach(function(memory, index) {
-
+    reminders.forEach((reminder) => {
         const card = document.createElement("div");
-        card.className = "memory-card";
+        card.className = "reminder-card";
 
-        const date = document.createElement("div");
-        date.className = "memory-date";
-        date.textContent = memory.date;
+        const task = document.createElement("p");
+        task.textContent = reminder.task;
 
-        const message = document.createElement("p");
-        message.textContent = memory.text;
+        const time = document.createElement("p");
+        time.className = "reminder-time";
+        time.textContent = new Date(reminder.time).toLocaleString();
 
-        const deleteBtn = document.createElement("button");
-        deleteBtn.className = "delete-btn";
-        deleteBtn.textContent = "Delete Memory";
+        const button = document.createElement("button");
+        button.className = "delete-button";
+        button.textContent = "Delete";
 
-        deleteBtn.onclick = function() {
-
-            memories.splice(index, 1);
-
-            localStorage.setItem(
-                "memobitMemories",
-                JSON.stringify(memories)
+        button.addEventListener("click", () => {
+            reminders = reminders.filter(
+                item => item.id !== reminder.id
             );
+            saveReminders();
+            showReminders();
+        });
 
-            displayMemories();
-        };
-
-        card.append(date, message, deleteBtn);
-
-        memoriesDiv.appendChild(card);
+        card.append(task, time, button);
+        reminderList.appendChild(card);
     });
 }
 
-// Load memories when website opens
-displayMemories();
+// Recognises simple English date and time expressions.
+function extractReminder(text) {
+    let remaining = text.toLowerCase().trim();
+    const now = new Date();
+
+    // The user must clearly express reminder intent.
+    const intent = /\b(remind me|reminder|remind)\b/i.test(remaining);
+
+    if (!intent) {
+        return {
+            error: "I could not find a reminder request. Try saying 'Remind me to...'"
+        };
+    }
+
+    // Find the time, for example: 6 PM, 6:30 PM, or 18:30.
+    const timeMatch = remaining.match(
+        /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i
+    );
+
+    if (!timeMatch) {
+        return {
+            error: "Please say a time, such as 'at 6 PM' or 'at 18:30'."
+        };
+    }
+
+    let hour = Number(timeMatch[1]);
+    const minute = Number(timeMatch[2] || 0);
+    const meridiem = (timeMatch[3] || "").toLowerCase();
+
+    if (minute > 59 || hour > 23 || hour < 0) {
+        return { error: "That time does not look valid." };
+    }
+
+    if (meridiem) {
+        if (hour < 1 || hour > 12) {
+            return { error: "Please check the AM/PM time." };
+        }
+
+        if (meridiem === "pm" && hour !== 12) hour += 12;
+        if (meridiem === "am" && hour === 12) hour = 0;
+    } else if (hour > 12) {
+        // 24-hour time is accepted, such as 18:30.
+    } else {
+        return {
+            error: "Please include AM or PM. For example, say 'at 6 PM'."
+        };
+    }
+
+    // Work out the reminder date.
+    let reminderDate = new Date(now);
+    let dateFound = false;
+
+    const relativeMatch = remaining.match(
+        /\bin\s+(\d+)\s+(minutes?|mins?|hours?|hrs?|days?)\b/
+    );
+
+    if (relativeMatch) {
+        const amount = Number(relativeMatch[1]);
+        const unit = relativeMatch[2];
+
+        if (/^min/.test(unit)) {
+            reminderDate = new Date(now.getTime() + amount * 60000);
+        } else if (/^h/.test(unit)) {
+            reminderDate = new Date(now.getTime() + amount * 3600000);
+        } else {
+            reminderDate.setDate(reminderDate.getDate() + amount);
+        }
+
+        dateFound = true;
+    } else if (/\btomorrow\b/.test(remaining)) {
+        reminderDate.setDate(reminderDate.getDate() + 1);
+        dateFound = true;
+    } else if (/\btoday\b/.test(remaining)) {
+        dateFound = true;
+    } else {
+        const weekdays = [
+            "sunday", "monday", "tuesday", "wednesday",
+            "thursday", "friday", "saturday"
+        ];
+
+        const dayMatch = remaining.match(
+            /\b(?:next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/
+        );
+
+        if (dayMatch) {
+            const targetDay = weekdays.indexOf(dayMatch[1]);
+            let daysAhead =
+                (targetDay - now.getDay() + 7) % 7;
+
+            if (daysAhead === 0 || /\bnext\b/.test(remaining)) {
+                daysAhead += 7;
+            }
+
+            reminderDate.setDate(reminderDate.getDate() + daysAhead);
+            dateFound = true;
+        }
+    }
+
+    // If no date was spoken, use today if the time is still ahead;
+    // otherwise schedule it for tomorrow.
+    reminderDate.setHours(hour, minute, 0, 0);
+
+    if (!dateFound && reminderDate <= now) {
+        reminderDate.setDate(reminderDate.getDate() + 1);
+    }
+
+    // For relative minutes/hours, the duration already gave us
+    // the exact time. Do not overwrite it with the clock time.
+    if (relativeMatch && !/\bat\s+\d/.test(remaining)) {
+        // Keep the relative date and time as calculated.
+    } else if (relativeMatch && !timeMatch) {
+        // A relative duration does not need a separate clock time.
+    }
+
+    // Remove command words and date/time phrases to get the task.
+    let task = remaining
+        .replace(/\bremind me to\b/g, "")
+        .replace(/\bremind me\b/g, "")
+        .replace(/\breminder to\b/g, "")
+        .replace(/\breminder\b/g, "")
+        .replace(/\bremind\b/g, "")
+        .replace(timeMatch[0], "")
+        .replace(/\btomorrow\b|\btoday\b/g, "")
+        .replace(/\b(?:next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/g, "")
+        .replace(relativeMatch ? relativeMatch[0] : "", "")
+        .replace(/[.,!?]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (!task) {
+        return { error: "I recognised the time, but not the reminder task." };
+    }
+
+    if (reminderDate <= now) {
+        return { error: "That reminder time has already passed." };
+    }
+
+    return {
+        task: task,
+        time: reminderDate
+    };
+}
+
+function addReminder(text) {
+    const parsed = extractReminder(text);
+
+    if (parsed.error) {
+        resultText.textContent = parsed.error;
+        return;
+    }
+
+    const reminder = {
+        id: Date.now().toString(),
+        task: parsed.task,
+        time: parsed.time.toISOString(),
+        notified: false
+    };
+
+    reminders.push(reminder);
+    saveReminders();
+    showReminders();
+
+    resultText.textContent =
+        "Reminder saved for " + parsed.time.toLocaleString();
+}
+
+function startRecognition() {
+    if (!SpeechRecognition) {
+        statusText.textContent =
+            "Speech recognition is not supported in this browser. Try Chrome.";
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+        listening = true;
+        micButton.textContent = "Listening...";
+        statusText.textContent = "Speak your reminder now.";
+    };
+
+    recognition.onresult = (event) => {
+        const spokenText = event.results[0][0].transcript;
+
+        transcriptText.textContent = spokenText;
+        addReminder(spokenText);
+    };
+
+    recognition.onerror = (event) => {
+        statusText.textContent =
+            "Microphone error: " + event.error;
+    };
+
+    recognition.onend = () => {
+        listening = false;
+        micButton.textContent = "Start Speaking";
+        statusText.textContent = "Press the button to speak again.";
+    };
+
+    recognition.start();
+}
+
+micButton.addEventListener("click", () => {
+    if (!listening) {
+        resultText.textContent = "";
+        startRecognition();
+    }
+});
+
+// Ask permission for browser notifications.
+if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+}
+
+// Check saved reminders regularly.
+function checkReminders() {
+    const now = Date.now();
+    let changed = false;
+
+    reminders.forEach((reminder) => {
+        if (!reminder.notified &&
+            new Date(reminder.time).getTime() <= now) {
+
+            if ("Notification" in window &&
+                Notification.permission === "granted") {
+                new Notification("MEMOBIT Reminder", {
+                    body: reminder.task
+                });
+            } else {
+                alert("MEMOBIT Reminder: " + reminder.task);
+            }
+
+            reminder.notified = true;
+            changed = true;
+        }
+    });
+
+    if (changed) {
+        saveReminders();
+    }
+}
+
+showReminders();
+checkReminders();
+setInterval(checkReminders, 1000);
